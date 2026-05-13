@@ -1,0 +1,126 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Klein Bottle Surface AR</title>
+
+  <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+
+  <script>
+    AFRAME.registerComponent("klein-surface", {
+    init: function () {
+
+    const geometry = new THREE.BufferGeometry();
+
+    let vertices = [];
+    let indices = [];
+
+    const uSteps = 80;
+    const vSteps = 40;
+
+    const uMax = 2 * Math.PI;
+    const vMin = 0;
+    const vMax = 2 * Math.PI;
+
+    const scale = 0.15;
+
+    function P(u, v) {
+
+      const cosu = Math.cos(u);
+      const sinu = Math.sin(u);
+      const cosv = Math.cos(v);
+      const sinv = Math.sin(v);
+
+      let x, y, z;
+
+      const r = 4 * (1 - cosu / 2);
+
+      if (u < Math.PI) {
+        x = 6 * cosu * (1 + sinu) + r * cosu * cosv;
+        y = 16 * sinu + r * sinu * cosv;
+      } else {
+        x = 6 * cosu * (1 + sinu) + r * Math.cos(v + Math.PI);
+        y = 16 * sinu;
+      }
+
+      z = r * sinv;
+
+      return [scale * x, scale * y, scale * z];
+    }
+
+    let grid = [];
+
+    for (let i = 0; i <= uSteps; i++) {
+      let u = i * uMax / uSteps;
+      let row = [];
+
+      for (let j = 0; j <= vSteps; j++) {
+        let v = vMin + j * (vMax - vMin) / vSteps;
+
+        let p = P(u, v);
+        row.push(p);
+
+        vertices.push(p[0], p[1], p[2]);
+      }
+
+      grid.push(row);
+    }
+
+    const rowSize = vSteps + 1;
+
+    for (let i = 0; i < uSteps; i++) {
+      for (let j = 0; j < vSteps; j++) {
+
+        let a = i * rowSize + j;
+        let b = a + 1;
+        let c = (i + 1) * rowSize + j;
+        let d = c + 1;
+
+        indices.push(a, c, b);
+        indices.push(b, c, d);
+      }
+    }
+
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(vertices, 3)
+    );
+
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xff0000,
+      wireframe: true,
+      side: THREE.DoubleSide
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    this.el.setObject3D("mesh", mesh);
+    }
+    });
+</script>
+</head>
+
+<body style="margin:0; overflow:hidden;">
+
+<a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+
+    <a-marker type="pattern" url="pattern-images.patt">
+
+        <a-entity
+            klein-surface
+            scale="0.3 0.3 0.3"
+            rotation="-90 0 0"
+            position="0 0.5 0">
+        </a-entity>
+
+    </a-marker>
+
+    <a-entity camera></a-entity>
+
+</a-scene>
+
+</body>
+</html>
